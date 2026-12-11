@@ -20,8 +20,8 @@ concurrency:
 
 jobs:
   build:
-    # Les Mac ARM gratuits de GitHub sont saturés ; les Mac Intel sont plus disponibles.
-    runs-on: macos-26-intel
+    # Manic EMU exige le SDK iOS 27 (iPhone Duo) : il faut une machine avec Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - name: Récupérer le code (sous-modules et fichiers LFS inclus)
