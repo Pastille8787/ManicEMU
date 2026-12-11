@@ -6,7 +6,7 @@
   Copyright © 2024 Manic EMU. All rights reserved.
 */
 
-"CFBundleDisplayName" = "Manic EMU";
+"CFBundleDisplayName" = "Emu Plus";
 //Permission
 "NSPhotoLibraryAddUsageDescription" = "Tillåt åtkomst för att spara skärmdumpar till fotobiblioteket och välja bilder som spelomslag";
 "NSPhotoLibraryUsageDescription" = "Tillåt åtkomst för att spara skärmdumpar till fotobiblioteket och välja bilder som spelomslag";

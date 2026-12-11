@@ -147,6 +147,9 @@ class GameListView: BaseView {
         }
     }
     
+    /// Emu Plus : le filtre série / style a été annulé par la liste
+    var needToStopEmuPlusTagFilter: (()->Void)? = nil
+
     ///need to Stop manufacturer filter
     var needToStopManufacturerFilter: (()->Void)? = nil
     
@@ -175,6 +178,30 @@ class GameListView: BaseView {
         }
     }
     
+    /// Emu Plus : filtre par série ou par style (nil = tous les jeux)
+    var filteredTag: EmuPlusTag? = nil {
+        didSet {
+            guard filteredTag != oldValue, games.count > 0 else { return }
+            updateDatas()
+            if filteredTag != nil, normalDatas.isEmpty {
+                // Aucun jeu ne correspond (par exemple avec le filtre constructeur) : on annule le filtre
+                // pour ne jamais laisser une bibliothèque vide sans moyen de revenir en arrière.
+                // (modifier la propriété dans son propre didSet ne relance pas le didSet)
+                filteredTag = nil
+                updateDatas()
+                needToStopEmuPlusTagFilter?()
+            }
+            collectionView.reloadData()
+            reloadIndexView()
+            if isSearchMode, let searchString {
+                searchDatas(string: searchString, forceSearch: true)
+            }
+        }
+    }
+
+    /// Emu Plus : tous les jeux de la bibliothèque, sans filtre
+    var emuPlusAllGames: [Game] { Array(games) }
+
     private var foldedGameTypes: [GameType: Bool] = [:]
     
     override init(frame: CGRect) {
@@ -286,6 +313,10 @@ class GameListView: BaseView {
                let gameType = GameType(shortName: platform),
                self.games.where({ $0.gameType == gameType }).count > 0 {
                 self.needToStopManufacturerFilter?()
+                if self.filteredTag != nil {
+                    self.filteredTag = nil
+                    self.needToStopEmuPlusTagFilter?()
+                }
                 self.updateDatas()
                 self.collectionView.reloadData()
                 self.reloadIndexView()
@@ -327,6 +358,10 @@ class GameListView: BaseView {
                         }
                     }
                     self.needToStopManufacturerFilter?()
+                    if self.filteredTag != nil {
+                        self.filteredTag = nil
+                        self.needToStopEmuPlusTagFilter?()
+                    }
                 }
                 
                 //如果被修改了则更新视图
@@ -350,7 +385,12 @@ class GameListView: BaseView {
     
     ///构造符合UI展示的数据源
     private func updateDatas() {
-        let groupGames = Dictionary(grouping: games, by: {
+        let tag = filteredTag
+        let taggedGames: [Game] = Array(games).filter { game in
+            guard let tag else { return true }
+            return EmuPlusCatalog.matches(game, tag: tag)
+        }
+        let groupGames = Dictionary(grouping: taggedGames, by: {
             $0.gameType
         }).filter({
             if let filteredManufacturer {
@@ -1347,5 +1387,188 @@ extension GameListView: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         //When long-press is triggered, disable the cell's tap response.
         return false
+    }
+}
+
+// MARK: - Emu Plus: filtre de bibliothèque par série et par style
+
+/// Série de jeux reconnue par Emu Plus.
+enum EmuPlusSeries: String, CaseIterable {
+    case mario = "Mario"
+    case zelda = "Zelda"
+    case pokemon = "Pokémon"
+    case donkeyKong = "Donkey Kong"
+    case kirby = "Kirby"
+    case metroid = "Metroid"
+    case sonic = "Sonic"
+    case streetFighter = "Street Fighter"
+    case mortalKombat = "Mortal Kombat"
+    case tekken = "Tekken"
+    case kingOfFighters = "King of Fighters"
+    case fatalFury = "Fatal Fury"
+    case metalSlug = "Metal Slug"
+    case megaMan = "Mega Man"
+    case castlevania = "Castlevania"
+    case finalFantasy = "Final Fantasy"
+    case dragonQuest = "Dragon Quest"
+    case residentEvil = "Resident Evil"
+    case metalGear = "Metal Gear"
+    case crash = "Crash Bandicoot"
+    case granTurismo = "Gran Turismo"
+    case streetsOfRage = "Streets of Rage"
+    case contra = "Contra"
+    case bomberman = "Bomberman"
+    case dragonBall = "Dragon Ball"
+
+    /// Mots-clés recherchés dans le titre (minuscules, sans accents).
+    var keywords: [String] {
+        switch self {
+        case .mario: return ["mario", "yoshi", "wario", "luigi"]
+        case .zelda: return ["zelda"]
+        case .pokemon: return ["pokemon", "pocket monsters"]
+        case .donkeyKong: return ["donkey kong", "diddy kong"]
+        case .kirby: return ["kirby"]
+        case .metroid: return ["metroid"]
+        case .sonic: return ["sonic"]
+        case .streetFighter: return ["street fighter"]
+        case .mortalKombat: return ["mortal kombat"]
+        case .tekken: return ["tekken"]
+        case .kingOfFighters: return ["king of fighters", "kof"]
+        case .fatalFury: return ["fatal fury", "garou"]
+        case .metalSlug: return ["metal slug"]
+        case .megaMan: return ["mega man", "megaman", "rockman"]
+        case .castlevania: return ["castlevania", "akumajou"]
+        case .finalFantasy: return ["final fantasy"]
+        case .dragonQuest: return ["dragon quest", "dragon warrior"]
+        case .residentEvil: return ["resident evil", "biohazard"]
+        case .metalGear: return ["metal gear"]
+        case .crash: return ["crash bandicoot", "crash team"]
+        case .granTurismo: return ["gran turismo"]
+        case .streetsOfRage: return ["streets of rage", "bare knuckle"]
+        case .contra: return ["contra", "probotector"]
+        case .bomberman: return ["bomberman"]
+        case .dragonBall: return ["dragon ball", "dragonball"]
+        }
+    }
+}
+
+/// Style de jeu reconnu par Emu Plus.
+enum EmuPlusGenre: String, CaseIterable {
+    case platformer = "Plateforme"
+    case fighting = "Combat"
+    case beatEmUp = "Beat them all"
+    case shooter = "Shoot"
+    case rpg = "RPG"
+    case racing = "Course"
+    case sports = "Sport"
+    case puzzle = "Puzzle"
+    case adventure = "Aventure"
+    case strategy = "Stratégie"
+
+    /// Mots-clés recherchés dans le genre des métadonnées (en minuscules).
+    var metadataKeywords: [String] {
+        switch self {
+        case .platformer: return ["platform"]
+        case .fighting: return ["fighting", "fighter"]
+        case .beatEmUp: return ["beat", "brawler", "hack and slash", "hack & slash"]
+        case .shooter: return ["shoot", "shmup", "run and gun", "run & gun", "light gun"]
+        case .rpg: return ["role-playing", "role playing", "rpg"]
+        case .racing: return ["racing", "driving"]
+        case .sports: return ["sport", "soccer", "football", "basketball", "tennis", "golf", "baseball", "wrestling"]
+        case .puzzle: return ["puzzle"]
+        case .adventure: return ["adventure"]
+        case .strategy: return ["strategy", "tactic", "simulation"]
+        }
+    }
+
+    /// Style par défaut d'une série quand le jeu n'a pas de métadonnées.
+    static func fallback(for series: EmuPlusSeries) -> EmuPlusGenre {
+        switch series {
+        case .mario, .donkeyKong, .kirby, .sonic, .megaMan, .castlevania, .crash: return .platformer
+        case .zelda, .metroid, .residentEvil, .metalGear: return .adventure
+        case .pokemon, .finalFantasy, .dragonQuest: return .rpg
+        case .streetFighter, .mortalKombat, .tekken, .kingOfFighters, .fatalFury, .dragonBall: return .fighting
+        case .metalSlug, .contra: return .shooter
+        case .granTurismo: return .racing
+        case .streetsOfRage: return .beatEmUp
+        case .bomberman: return .puzzle
+        }
+    }
+}
+
+/// Filtre actif de la bibliothèque.
+enum EmuPlusTag: Equatable {
+    case series(EmuPlusSeries)
+    case genre(EmuPlusGenre)
+
+    var title: String {
+        switch self {
+        case .series(let series): return series.rawValue
+        case .genre(let genre): return genre.rawValue
+        }
+    }
+}
+
+enum EmuPlusCatalog {
+    /// Minuscules, sans accents, ponctuation remplacée par des espaces, entouré d'espaces
+    /// pour pouvoir chercher des mots entiers (« contra » ne doit pas trouver « contracts »).
+    private static func normalize(_ string: String) -> String {
+        let folded = string.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        let words = folded.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        return words.isEmpty ? "" : " " + words.joined(separator: " ") + " "
+    }
+
+    private static func contains(_ normalized: String, keyword: String) -> Bool {
+        normalized.contains(" " + keyword + " ")
+    }
+
+    /// Série du jeu : la franchise des métadonnées d'abord, sinon le titre.
+    static func series(for game: Game) -> EmuPlusSeries? {
+        let franchise = normalize(GameMetadata.getGameMetadata(game: game)?.franchise ?? "")
+        let title = normalize(game.displayName)
+        for candidate in [franchise, title] where !candidate.isEmpty {
+            if let match = EmuPlusSeries.allCases.first(where: { series in
+                series.keywords.contains(where: { contains(candidate, keyword: $0) })
+            }) {
+                return match
+            }
+        }
+        return nil
+    }
+
+    /// Style du jeu : le genre des métadonnées d'abord, sinon le style habituel de sa série.
+    static func genre(for game: Game) -> EmuPlusGenre? {
+        let metadataGenre = (GameMetadata.getGameMetadata(game: game)?.genre ?? "").lowercased()
+        if !metadataGenre.isEmpty,
+           let match = EmuPlusGenre.allCases.first(where: { genre in
+               genre.metadataKeywords.contains(where: { metadataGenre.contains($0) })
+           }) {
+            return match
+        }
+        if let series = series(for: game) {
+            return EmuPlusGenre.fallback(for: series)
+        }
+        return nil
+    }
+
+    static func matches(_ game: Game, tag: EmuPlusTag) -> Bool {
+        switch tag {
+        case .series(let series): return self.series(for: game) == series
+        case .genre(let genre): return self.genre(for: game) == genre
+        }
+    }
+}
+
+extension GameListView {
+    /// Séries et styles réellement présents dans la bibliothèque, pour le menu de filtre.
+    func emuPlusAvailableTags() -> (series: [EmuPlusSeries], genres: [EmuPlusGenre]) {
+        var foundSeries = Set<EmuPlusSeries>()
+        var foundGenres = Set<EmuPlusGenre>()
+        for game in emuPlusAllGames {
+            if let series = EmuPlusCatalog.series(for: game) { foundSeries.insert(series) }
+            if let genre = EmuPlusCatalog.genre(for: game) { foundGenres.insert(genre) }
+        }
+        return (EmuPlusSeries.allCases.filter { foundSeries.contains($0) },
+                EmuPlusGenre.allCases.filter { foundGenres.contains($0) })
     }
 }

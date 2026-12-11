@@ -6,7 +6,7 @@
   Copyright © 2024 Manic EMU. All rights reserved.
 */
 
-"CFBundleDisplayName" = "Manic EMU";
+"CFBundleDisplayName" = "Emu Plus";
 
 //Permission
 "NSPhotoLibraryAddUsageDescription" = "Povolenie prístupu umožňuje ukladať screenshoty hry do fotoalbumu a vyberať obrázky z albumu ako obaly hier";

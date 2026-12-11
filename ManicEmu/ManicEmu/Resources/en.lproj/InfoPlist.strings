@@ -6,7 +6,7 @@
   Copyright © 2024 Manic EMU. All rights reserved.
 */
 
-"CFBundleDisplayName" = "Manic EMU";
+"CFBundleDisplayName" = "Emu Plus";
 "NSPhotoLibraryAddUsageDescription" = "Manic EMU requires photo library access to save game screenshots and create custom game covers";
 "NSPhotoLibraryUsageDescription" = "Manic EMU requires photo library access to save screenshots and select images for game covers";
 "NSMicrophoneUsageDescription" = "Microphone access required for full Nintendo DS game functionality in Manic EMU";

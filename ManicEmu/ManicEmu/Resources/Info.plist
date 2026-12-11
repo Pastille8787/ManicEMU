@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Manic EMU</string>
+	<string>Emu Plus</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

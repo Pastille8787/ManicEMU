@@ -6,7 +6,7 @@
   Copyright © 2024 Manic EMU. All rights reserved.
 */
 
-"CFBundleDisplayName" = "Manic EMU";
+"CFBundleDisplayName" = "Emu Plus";
 
 "NSPhotoLibraryAddUsageDescription" = "フォトライブラリへのアクセスを許可すると、ゲームのスクリーンショットを保存できるほか、アルバムの画像をゲームカバーとして選択できます";
 "NSPhotoLibraryUsageDescription" = "ゲームのスクリーンショットをフォトライブラリに保存";

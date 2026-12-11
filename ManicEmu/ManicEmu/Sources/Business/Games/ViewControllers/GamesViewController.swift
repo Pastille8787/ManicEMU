@@ -69,6 +69,13 @@ class GamesViewController: BaseViewController {
             }
             return false
         }
+        view.emuPlusTagProvider = { [weak self] in
+            let available = self?.gamesListView?.emuPlusAvailableTags() ?? (series: [], genres: [])
+            return (available.series, available.genres, self?.gamesListView?.filteredTag)
+        }
+        view.didEmuPlusTagChange = { [weak self] tag in
+            self?.gamesListView?.filteredTag = tag
+        }
         view.didFilterVisibleChange = { [weak self] in
             guard let self else { return }
             self.gamesToolView.snp.updateConstraints { make in
@@ -131,6 +138,9 @@ class GamesViewController: BaseViewController {
                     }
                 }
             }
+        }
+        view.needToStopEmuPlusTagFilter = { [weak self] in
+            self?.gamesToolView.stopEmuPlusTagFilter()
         }
         view.needToStopManufacturerFilter = { [weak self] in
             guard let self = self else { return }

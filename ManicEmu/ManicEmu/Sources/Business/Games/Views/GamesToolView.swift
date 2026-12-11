@@ -162,6 +162,52 @@ class GamesToolView: BaseView {
         return view
     }()
     
+    /// Emu Plus : séries et styles présents dans la bibliothèque, et filtre en cours
+    var emuPlusTagProvider: (() -> (series: [EmuPlusSeries], genres: [EmuPlusGenre], current: EmuPlusTag?))? = nil
+    /// Emu Plus : l'utilisateur a choisi un filtre (nil = tous les jeux)
+    var didEmuPlusTagChange: ((EmuPlusTag?) -> Void)? = nil
+
+    /// Emu Plus : bouton de filtre par série / par style
+    private lazy var tagFilterIcon: GamesToolIconView = {
+        let view = GamesToolIconView(toolView: nil, normalSymbol: .line3HorizontalDecrease, selectedSymbol: .line3HorizontalDecrease, iconSize: 18, autoLayutType: .equal(R.Size.ItemHeightTiny))
+        let button = UIButton(type: .custom)
+        button.showsMenuAsPrimaryAction = true
+        button.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            completion(self?.emuPlusTagMenuElements() ?? [])
+        }])
+        view.addSubview(button)
+        button.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        return view
+    }()
+
+    private func emuPlusTagMenuElements() -> [UIMenuElement] {
+        let state = emuPlusTagProvider?() ?? (series: [], genres: [], current: nil)
+        func action(_ title: String, tag: EmuPlusTag?) -> UIAction {
+            UIAction(title: title, state: state.current == tag ? .on : .off) { [weak self] _ in
+                UIDevice.generateHaptic()
+                self?.tagFilterIcon.isSelected = tag != nil
+                self?.didEmuPlusTagChange?(tag)
+            }
+        }
+        var elements: [UIMenuElement] = [action("Tous les jeux", tag: nil)]
+        if !state.series.isEmpty {
+            elements.append(UIMenu(title: "Par série", options: .displayInline,
+                                   children: state.series.map { action($0.rawValue, tag: .series($0)) }))
+        }
+        if !state.genres.isEmpty {
+            elements.append(UIMenu(title: "Par style", options: .displayInline,
+                                   children: state.genres.map { action($0.rawValue, tag: .genre($0)) }))
+        }
+        return elements
+    }
+
+    /// Emu Plus : remet le bouton de filtre à l'état « tous les jeux »
+    func stopEmuPlusTagFilter() {
+        tagFilterIcon.isSelected = false
+    }
+
     lazy var manufacturerCategoryView: ManufacturerCategoryView = {
         let view = ManufacturerCategoryView()
         return view
@@ -184,7 +230,7 @@ class GamesToolView: BaseView {
         
         searchIcon.isSelected = true
         
-        let icons = [searchIcon, selectIcon, themeIcon]
+        let icons = [searchIcon, selectIcon, tagFilterIcon, themeIcon]
         addSubviews(icons)
         for (index, icon) in icons.enumerated() {
             icon.snp.makeConstraints { make in
