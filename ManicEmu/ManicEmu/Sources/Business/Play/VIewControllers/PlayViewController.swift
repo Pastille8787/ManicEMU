@@ -2439,6 +2439,8 @@ extension PlayViewController {
     
     /// Reload the controller skin for the current orientation and settings.
     private func updateSkin() {
+        // Emu Plus : transparence réglable des boutons tactiles affichés par-dessus le jeu
+        controllerView.translucentControllerSkinOpacity = EmuPlusTouchSettings.buttonOpacity
         func setPreferredSkin() {
             showSkinButtons()
             isFullScreen = false
@@ -4622,4 +4624,25 @@ extension PlayViewController {
             currentPlayViewController.updateWiiController()
         }
     }
+}
+
+// MARK: - Emu Plus : réglages de la manette tactile
+
+enum EmuPlusTouchSettings {
+    private static let buttonOpacityKey = "EmuPlusTouchButtonOpacity"
+    /// Choix proposés dans le menu, en pourcentage d'opacité.
+    static let opacityChoices = [25, 40, 55, 70, 85, 100]
+
+    /// Opacité des boutons des skins superposés au jeu (0.25 à 1). 0.7 par défaut, comme avant.
+    static var buttonOpacity: CGFloat {
+        get {
+            let stored = UserDefaults.standard.double(forKey: buttonOpacityKey)
+            return stored == 0 ? 0.7 : CGFloat(min(max(stored, 0.25), 1))
+        }
+        set {
+            UserDefaults.standard.set(Double(min(max(newValue, 0.25), 1)), forKey: buttonOpacityKey)
+        }
+    }
+
+    static var buttonOpacityPercent: Int { Int((buttonOpacity * 100).rounded()) }
 }

@@ -205,7 +205,15 @@ class GamesToolView: BaseView {
             UIDevice.generateHaptic()
             BackgroundMusicKit.shared.select(title: musicOn ? nil : BackgroundMusicKit.defaultTrackTitle)
         }
-        elements.append(UIMenu(title: "", options: .displayInline, children: [music]))
+        let currentOpacity = EmuPlusTouchSettings.buttonOpacityPercent
+        let opacity = UIMenu(title: "Transparence des boutons tactiles (\(currentOpacity) %)",
+                             children: EmuPlusTouchSettings.opacityChoices.map { percent in
+            UIAction(title: "\(percent) % visible", state: percent == currentOpacity ? .on : .off) { _ in
+                UIDevice.generateHaptic()
+                EmuPlusTouchSettings.buttonOpacity = CGFloat(percent) / 100
+            }
+        })
+        elements.append(UIMenu(title: "", options: .displayInline, children: [music, opacity]))
         return elements
     }
 
