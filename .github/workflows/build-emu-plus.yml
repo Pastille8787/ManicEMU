@@ -75,6 +75,16 @@ jobs:
           name: EmuPlus-unsigned-ipa
           path: ${{ runner.temp }}/EmuPlus-unsigned.ipa
 
+      - name: Afficher les erreurs de compilation
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/xcodebuild.log"
+          test -f "$log" || exit 0
+          echo "=== ERREURS ==="
+          grep -nE "error:|fatal error|Undefined symbol|ld: |BUILD FAILED|ARCHIVE FAILED" "$log" | sort -t: -k2 -u | cut -c1-700 | head -n 300 || true
+          echo "=== COMMANDES EN ECHEC ==="
+          sed -n '/The following build commands failed/,$p' "$log" | cut -c1-500 | head -n 60 || true
+
       - name: Publier le journal de compilation en cas d'échec
         if: failure()
         uses: actions/upload-artifact@v4
