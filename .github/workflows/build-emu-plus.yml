@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# Un nouvel envoi annule la fabrication précédente encore en cours.
+concurrency:
+  group: build-emu-plus-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-26
