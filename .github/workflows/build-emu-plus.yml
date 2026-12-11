@@ -20,7 +20,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    # Les Mac ARM gratuits de GitHub sont saturés ; les Mac Intel sont plus disponibles.
+    runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
       - name: Récupérer le code (sous-modules et fichiers LFS inclus)
