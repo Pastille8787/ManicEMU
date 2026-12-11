@@ -10,7 +10,7 @@ import AVFoundation
 import UniformTypeIdentifiers
 import UIKit
 
-/// Landscape-only looping BGM. Yields to the user's other music, the mute switch, gameplay, and the background.
+/// Looping menu BGM (Emu Plus: portrait and landscape menus). Yields to the user's other music, the mute switch, gameplay, and the background.
 final class BackgroundMusicKit {
     static let shared = BackgroundMusicKit()
 
@@ -174,7 +174,9 @@ final class BackgroundMusicKit {
     // MARK: - Private
 
     private var canPlay: Bool {
-        guard landscapeHomeVisible, isAppActive else { return false }
+        // Emu Plus : la musique joue dans tous les menus (portrait et paysage), plus seulement
+        // dans le menu paysage. Elle s'arrête toujours pendant un jeu et en arrière-plan.
+        guard isAppActive else { return false }
         guard !PlayViewController.isGaming else { return false }
         guard selectedTitle != nil, selectedTrack != nil else { return false }
         return true

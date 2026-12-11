@@ -1,0 +1,77 @@
+# Compile Emu Plus sur un Mac de GitHub et produit un fichier .ipa non signé,
+# à installer avec un outil de sideload (SideStore, AltStore...) qui le signe lui-même.
+#
+# Lancement : onglet "Actions" du dépôt > "Build Emu Plus" > "Run workflow",
+# ou automatiquement à chaque envoi sur la branche emu-plus.
+name: Build Emu Plus
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [emu-plus]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - name: Récupérer le code (sous-modules et fichiers LFS inclus)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          lfs: true
+
+      - name: Vérifier les fichiers LFS
+        run: |
+          git lfs install --local
+          git lfs pull
+          if [ -x Scripts/VerifyLFS.sh ]; then Scripts/VerifyLFS.sh || true; fi
+
+      - name: Choisir la version de Xcode la plus récente
+        run: |
+          latest="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
+      - name: Compiler sans signature
+        working-directory: ManicEmu
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ManicEmu.xcodeproj \
+            -scheme ManicEmuSideload \
+            -configuration SideloadRelease \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/EmuPlus.xcarchive" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | tail -n 400
+
+      - name: Fabriquer le fichier .ipa
+        run: |
+          cd "$RUNNER_TEMP"
+          app="$(find EmuPlus.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)"
+          test -n "$app"
+          mkdir Payload
+          cp -R "$app" Payload/
+          zip -qry EmuPlus-unsigned.ipa Payload
+          ls -lh EmuPlus-unsigned.ipa
+
+      - name: Publier le .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: EmuPlus-unsigned-ipa
+          path: ${{ runner.temp }}/EmuPlus-unsigned.ipa
+
+      - name: Publier le journal de compilation en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log

@@ -200,6 +200,12 @@ class GamesToolView: BaseView {
             elements.append(UIMenu(title: "Par style", options: .displayInline,
                                    children: state.genres.map { action($0.rawValue, tag: .genre($0)) }))
         }
+        let musicOn = BackgroundMusicKit.shared.selectedTitle != nil
+        let music = UIAction(title: "Musique du menu", state: musicOn ? .on : .off) { _ in
+            UIDevice.generateHaptic()
+            BackgroundMusicKit.shared.select(title: musicOn ? nil : BackgroundMusicKit.defaultTrackTitle)
+        }
+        elements.append(UIMenu(title: "", options: .displayInline, children: [music]))
         return elements
     }
 
